@@ -34,7 +34,7 @@ Baseline vs. MAE pre-training vs. fine-tuned `timm`:
 Found after submission, while re-reading the code.
 
 - **Bug:** the labelled data was split per image (`train_test_split`, stratified by class). The data has about 4 images per patient (609 patients), so images of the same patient landed in both train and test.
-- **Size:** on the full label file, the original split put 292 of 348 test images (84%) and 79% of validation images had their patient in the training set. The model could partly recognise patients instead of grading inflammation, so the thesis F1 scores are optimistic, the baseline and the MAE runs alike.
+- **Size:** on the full label file, with the original split 292 of 348 test images (84%) and 79% of validation images had their patient in the training set. The model could partly recognise patients instead of grading inflammation, so the thesis F1 scores are optimistic, the baseline and the MAE runs alike.
 - **Fix:** the fine-tuning notebooks (`w_notebook7`, `w_notebook8_SSIM`, `w_notebook9 timm tiny`) now split by patient. Test uses the patient-level `train_test` flag already in `img_labels_ALL.csv`; validation is 20% of the training patients (`StratifiedGroupKFold`, stratified by class). An assert stops the run if a patient appears on two sides.
 - **Check:** `python utils/check_patient_split.py` runs on the label file alone and prints the leakage for the old and the new split (new: 0%).
 - **Not done:** the experiments have not been re-run with the new split, because the images are not in this repo. The numbers above are the original, leaky ones.
