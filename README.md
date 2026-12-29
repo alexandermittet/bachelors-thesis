@@ -14,6 +14,8 @@ Ulcerative colitis severity is graded from endoscopy images with the Mayo Endosc
 - Average over runs, excluding one Adam run that fell below baseline: 66 +/- 2.9, a gain of +12 +/- 3.2 points.
 - Pre-training reduced confusion between the middle MES classes.
 
+> **Caveat:** these numbers were measured with a split that leaked patients between train and test. See [Data leakage: found and fixed](#data-leakage-found-and-fixed). F1 is class-weighted; +/- values are standard deviations over three fine-tuning runs.
+
 ![Results overview](https://github.com/user-attachments/assets/6d66dc3c-440d-4006-9d7a-a023befe1f76)
 
 Baseline vs. MAE pre-training vs. fine-tuned `timm`:
@@ -27,7 +29,17 @@ Baseline vs. MAE pre-training vs. fine-tuned `timm`:
 
 ![t-SNE](https://github.com/user-attachments/assets/c65264f5-7414-4341-91a4-7ca6c36abb43)
 
-- The labelled train/test split is random per image and stratified by class. The label file has a patient id (609 patients, about 4 images each) that was not used for the split, so images from the same patient can appear on both sides. Read the F1 numbers with that in mind. F1 is class-weighted and the +/- values are standard deviations over three fine-tuning runs.
+## Data leakage: found and fixed
+
+Found after submission, while re-reading the code.
+
+- **Bug:** the labelled data was split per image (`train_test_split`, stratified by class). The data has about 4 images per patient (609 patients), so images of the same patient landed in both train and test.
+- **Size:** with the original split, 292 of 348 test images (84%) and 79% of validation images had their patient in the training set. The model could partly recognise patients instead of grading inflammation, so the thesis F1 scores are optimistic, the baseline and the MAE runs alike.
+- **Fix:** the fine-tuning notebooks (`w_notebook7`, `w_notebook8_SSIM`, `w_notebook9 timm tiny`) now split by patient. Test uses the patient-level `train_test` flag already in `img_labels_ALL.csv`; validation is 20% of the training patients (`StratifiedGroupKFold`, stratified by class). An assert stops the run if a patient appears on two sides.
+- **Check:** `python utils/check_patient_split.py` runs on the label file alone and prints the leakage for the old and the new split (new: 0%).
+- **Not done:** the experiments have not been re-run with the new split, because the images are not in this repo. The numbers above are the original, leaky ones.
+
+The pre-training data was not affected: it was split by video, see below.
 
 ## What I learned
 
@@ -51,7 +63,7 @@ Used, not built: the MAE method (He et al., 2021), with part of the implementati
 
 ## Run it
 
-The patient images and videos are not in this repo, so the notebooks cannot be re-run end to end without the datasets. Included: `img_labels_ALL.csv` (labels, patient id, train/test flag), the notebooks, plots and the thesis. No pinned environment file exists.
+The patient images and videos are not in this repo, so the notebooks cannot be re-run end to end without the datasets. Included: `img_labels_ALL.csv` (labels, patient id, train/test flag), the notebooks, plots and the thesis. No pinned environment file exists. `utils/check_patient_split.py` needs only pandas and scikit-learn.
 
 ```bash
 pip install torch torchvision timm lightning torchmetrics prodigyopt torchsampler einops scikit-learn pandas matplotlib seaborn opencv-python tqdm wandb
